@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: spring-rag
+
+  port: 8080
+
+  datasource:
+    url: jdbc:postgresql://localhost:5442/spring\_rag
+    username: spring-rag
+    password: spring-rag
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+
