@@ -26,3 +26,8 @@ app:
     access-token-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
     refresh-token-ttl-seconds: ${JWT_REFRESH_TTL_SECONDS:604800}
     refresh-token-cleanup-retention-days: 7
+
+springdoc:
+  swagger-ui:
+    persist-authorization: true
+    display-request-duration: true
