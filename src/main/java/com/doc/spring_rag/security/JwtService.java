@@ -24,6 +24,9 @@ public class JwtService {
     private final JwtProperties properties;
 
     public JwtService(JwtProperties properties) {
+        if (properties.secret() == null || properties.secret().isBlank()) {
+            throw new IllegalStateException("app.jwt.secret must be configured and non-blank");
+        }
         this.properties = properties;
         this.secretKey = Keys.hmacShaKeyFor(sha256Bytes(properties.secret()));
     }

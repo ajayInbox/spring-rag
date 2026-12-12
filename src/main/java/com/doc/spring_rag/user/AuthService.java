@@ -60,6 +60,9 @@ public class AuthService {
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Invalid email or password");
         }
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_SUSPENDED", "User account is not active");
+        }
 
         String accessToken = jwtService.generateAccessToken(user);
         String refreshToken = issueRefreshToken(user.getId());
@@ -78,6 +81,9 @@ public class AuthService {
 
         User user = userRepository.findById(existing.getUserId())
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_REFRESH_TOKEN", "User no longer exists"));
+        if (user.getStatus() != UserStatus.ACTIVE) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_SUSPENDED", "User account is not active");
+        }
 
         existing.setRevoked(true);
         refreshTokenRepository.save(existing);
