@@ -60,4 +60,16 @@ public class GlobalExceptionHandler {
                         Instant.now()
                 ));
     }
+
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<ApiError> handleRuntimeException(RuntimeException ex, HttpServletRequest request) {
+        request.setAttribute(RequestIdFilter.ERROR_CODE_ATTR, "MALFORMED_REQUEST");
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(new ApiError(
+                        "CONFLICT",
+                        ex.getMessage(),
+                        RequestIdFilter.currentRequestId(request),
+                        Instant.now()
+                ));
+    }
 }

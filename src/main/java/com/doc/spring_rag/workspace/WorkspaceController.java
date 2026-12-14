@@ -72,7 +72,7 @@ public class WorkspaceController {
             @AuthenticationPrincipal AuthenticatedUser user,
             @PathVariable("workspaceId") UUID workspaceId
     ){
-        workspaceService.deleteWorkspace(user.userId(), workspaceId);
+        workspaceService.deleteWorkspace(workspaceId, user.userId());
         return ResponseEntity.noContent().build();
     }
 
