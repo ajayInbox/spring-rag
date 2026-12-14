@@ -1,11 +1,13 @@
 spring:
   application:
     name: spring-rag
+  config:
+    import: optional:file:.env[.properties]
 
   datasource:
-    url: jdbc:postgresql://localhost:5442/spring-rag
-    username: spring-rag
-    password: spring-rag
+    url: ${DB_URL:jdbc:postgresql://localhost:5442/spring-rag}
+    username: ${DB_USER:spring-rag}
+    password: ${DB_PASS:spring-rag}
     driver-class-name: org.postgresql.Driver
 
   jpa:
@@ -18,7 +20,7 @@ spring:
           time_zone: UTC
 
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
 
 app:
   jwt:
@@ -26,6 +28,19 @@ app:
     access-token-ttl-seconds: ${JWT_ACCESS_TTL_SECONDS:900}
     refresh-token-ttl-seconds: ${JWT_REFRESH_TTL_SECONDS:604800}
     refresh-token-cleanup-retention-days: 7
+  storage:
+    endpoint: ${STORAGE_ENDPOINT}
+    region: ${STORAGE_REGION}
+    bucket: ${STORAGE_BUCKET}
+    key-prefix: ${STORAGE_KEY_PREFIX}
+    key-id: ${STORAGE_KEY_ID}
+    application-key: ${STORAGE_APPLICATION_KEY}
+    path-style-access: true
+
+  limits:
+    max-file-bytes: 26214400
+    workspace-bytes: 524288000
+    max-pdf-pages: 800
 
 springdoc:
   swagger-ui:
