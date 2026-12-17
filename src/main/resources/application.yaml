@@ -19,6 +19,30 @@ spring:
         jdbc:
           time_zone: UTC
 
+  ai:
+    model:
+      chat: google-genai
+      embedding:
+        text: google-genai
+    google:
+      genai:
+        api-key: ${GEMINI_API_KEY}
+        chat:
+          model: gemini-3.8-flash
+          temperature: 0.1
+        embedding:
+          api-key: ${GEMINI_API_KEY}
+          text:
+            model: gemini-embedding-2
+            dimensions: 1536
+            task-type: RETRIEVAL_DOCUMENT
+    vectorstore:
+      pgvector:
+        initialize-schema: true
+        dimensions: 1536
+        index-type: hnsw
+        distance-type: cosine-distance
+
 server:
   port: ${SERVER_PORT:8080}
 
@@ -41,6 +65,9 @@ app:
     max-file-bytes: 26214400
     workspace-bytes: 524288000
     max-pdf-pages: 800
+
+  embedding:
+    batch-size: 64
 
 springdoc:
   swagger-ui:
