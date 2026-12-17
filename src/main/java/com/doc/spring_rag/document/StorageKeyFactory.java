@@ -31,6 +31,11 @@ public class StorageKeyFactory {
                 + "original/" + sanitized(fileName);
     }
 
+    public String extractedKey(UUID workspaceId, UUID documentId){
+        return documentPrefix(workspaceId, documentId)
+                + "derived/extracted.txt";
+    }
+
     private String sanitized(String fileName) {
         if(fileName==null || fileName.isBlank()){
             return "file";
