@@ -57,6 +57,7 @@ public class Document extends SoftDeletableEntity {
 
     private String errorCode;
 
+    @Column(columnDefinition = "TEXT")
     private String errorMessage;
 
     public static Document create(

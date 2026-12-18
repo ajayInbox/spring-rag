@@ -19,6 +19,10 @@ spring:
         jdbc:
           time_zone: UTC
 
+  threads:
+    virtual:
+      enabled: true
+
   ai:
     model:
       chat: google-genai

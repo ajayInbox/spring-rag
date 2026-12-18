@@ -38,7 +38,7 @@ public class PdfChunker implements Chunker {
                     chunkIndex,
                     chunks
             );
-            pageOffset = pageText.length()+1;
+            pageOffset += pageText.length()+1;
 
         }
         return chunks;

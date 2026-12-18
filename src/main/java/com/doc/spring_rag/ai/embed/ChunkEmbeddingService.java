@@ -41,7 +41,7 @@ public class ChunkEmbeddingService {
     public void deleteDocumentEmbedding(UUID documentId) {
 
         Filter.Expression byDoc = new FilterExpressionBuilder()
-                .eq(ChunkVectorMetadata.DOCUMENT_ID, documentId)
+                .eq(ChunkVectorMetadata.DOCUMENT_ID, documentId.toString())
                 .build();
 
         vectorStore.delete(byDoc);

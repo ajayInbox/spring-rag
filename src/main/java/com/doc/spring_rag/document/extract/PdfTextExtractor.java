@@ -34,12 +34,12 @@ public class PdfTextExtractor {
             StringBuilder text = new StringBuilder();
 
             for(int page=1;page<=pageCount;page++){
-                stripper.setStartPage(page);
-                stripper.setEndPage(page);
-                text.append(stripper.getText(document));
                 if(page>1){
                     text.append("\f");
                 }
+                stripper.setStartPage(page);
+                stripper.setEndPage(page);
+                text.append(stripper.getText(document));
             }
 
             return ExtractionResult.of(text.toString(), pageCount);

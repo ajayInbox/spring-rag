@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
 
 import javax.print.Doc;
@@ -26,6 +28,8 @@ public class DocumentService {
     private final StorageProperties  storageProperties;
     private final StorageKeyFactory storageKeyFactory;
     private final B2StorageService b2StorageService;
+    private final DocumentIngestionStep documentIngestionStep;
+    private final DocumentIngestionService documentIngestionService;
 
     public Document upload(UUID workspaceId,
                            MultipartFile file,
@@ -83,6 +87,14 @@ public class DocumentService {
                 workspaceId,
                 1,
                 validatedUpload.sizeBytes()
+        );
+
+        // extract text from uploaded pdf
+        //create chunk from extracted text
+        // create embedding from chunks
+        ingestAfterCommit(
+                saved.getId(),
+                workspaceId
         );
 
         return saved;
@@ -171,6 +183,21 @@ public class DocumentService {
                 document.getWorkspace().getId(),
                 -1,
                 -document.getSizeBytes()
+        );
+    }
+
+    private void ingestAfterCommit(UUID documentId, UUID workspaceId) {
+        if(!TransactionSynchronizationManager.isSynchronizationActive()){
+            documentIngestionService.ingestDocument(documentId, workspaceId);
+            return;
+        }
+        TransactionSynchronizationManager.registerSynchronization(
+                new TransactionSynchronization() {
+                    @Override
+                    public void afterCommit() {
+                        documentIngestionService.ingestDocument(documentId, workspaceId);
+                    }
+                }
         );
     }
 
