@@ -8,6 +8,7 @@ import com.doc.spring_rag.document.Document;
 import com.doc.spring_rag.document.DocumentRepository;
 import com.doc.spring_rag.document.DocumentStatus;
 import com.doc.spring_rag.document.PreSignedUrl;
+import com.doc.spring_rag.message.MessageRepository;
 import com.doc.spring_rag.security.RateLimitFilter;
 import com.doc.spring_rag.security.RefreshTokenRepository;
 import com.doc.spring_rag.security.RequestIdFilter;
@@ -74,6 +75,9 @@ class WorkspaceAndDocumentIntegrationTest {
     private ChatRepository chatRepository;
 
     @Autowired
+    private MessageRepository messageRepository;
+
+    @Autowired
     private DocumentChunkRepository documentChunkRepository;
 
     @Autowired
@@ -99,6 +103,7 @@ class WorkspaceAndDocumentIntegrationTest {
                 .addFilters(requestIdFilter, rateLimitFilter, springSecurityFilterChain)
                 .build();
         chatDocumentRepository.deleteAll();
+        messageRepository.deleteAll();
         chatRepository.deleteAll();
         documentChunkRepository.deleteAll();
         documentRepository.deleteAll();

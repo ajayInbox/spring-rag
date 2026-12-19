@@ -9,6 +9,7 @@ import com.doc.spring_rag.ai.chunk.PdfChunker;
 import com.doc.spring_rag.ai.embed.ChunkEmbeddingService;
 import com.doc.spring_rag.document.extract.ExtractionResult;
 import com.doc.spring_rag.document.extract.PdfTextExtractor;
+import com.doc.spring_rag.message.MessageRepository;
 import com.doc.spring_rag.workspace.Workspace;
 import com.doc.spring_rag.workspace.WorkspaceRepository;
 import org.apache.pdfbox.pdmodel.PDDocument;
@@ -44,6 +45,9 @@ class DocumentIngestionStepTest {
     private ChatDocumentRepository chatDocumentRepository;
 
     @Autowired
+    private MessageRepository messageRepository;
+
+    @Autowired
     private ChatRepository chatRepository;
 
     @Autowired
@@ -67,6 +71,7 @@ class DocumentIngestionStepTest {
     @BeforeEach
     void setUp() {
         chatDocumentRepository.deleteAll();
+        messageRepository.deleteAll();
         chatRepository.deleteAll();
         documentChunkRepository.deleteAll();
         documentRepository.deleteAll();

@@ -4,6 +4,7 @@ import com.doc.spring_rag.ai.chat.ChatDocumentRepository;
 import com.doc.spring_rag.ai.chat.ChatRepository;
 import com.doc.spring_rag.ai.embed.ChunkEmbeddingService;
 import com.doc.spring_rag.document.DocumentRepository;
+import com.doc.spring_rag.message.MessageRepository;
 import com.doc.spring_rag.security.RateLimitFilter;
 import com.doc.spring_rag.security.RefreshTokenRepository;
 import com.doc.spring_rag.security.RequestIdFilter;
@@ -70,6 +71,9 @@ class ChunkSearchIntegrationTest {
     private ChatDocumentRepository chatDocumentRepository;
 
     @Autowired
+    private MessageRepository messageRepository;
+
+    @Autowired
     private ChatRepository chatRepository;
 
     @Autowired
@@ -100,6 +104,7 @@ class ChunkSearchIntegrationTest {
                 .build();
 
         chatDocumentRepository.deleteAll();
+        messageRepository.deleteAll();
         chatRepository.deleteAll();
         documentChunkRepository.deleteAll();
         documentRepository.deleteAll();

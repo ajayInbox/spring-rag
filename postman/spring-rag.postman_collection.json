@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a7f2b910-4c11-4f8b-9d2a-1e8b3c4d5e6f",
     "name": "Spring RAG API Test Suite",
-    "description": "End-to-end Postman test suite for Spring RAG (Auth, Workspaces, Documents, Semantic Search & Embeddings, Chats, and OpenAPI/Swagger). Run top-to-bottom via Collection Runner; register/login/workspace/upload/chat requests automatically chain variables. Note: For 'Upload PDF Document', attach a local non-empty .pdf file to the 'file' form-data field before running.",
+    "description": "End-to-end Postman test suite for Spring RAG (Auth, Workspaces, Documents, Semantic Search & Embeddings, Chats, Chat Messages (RAG), and OpenAPI/Swagger). Run top-to-bottom via Collection Runner; register/login/workspace/upload/chat/message requests automatically chain variables. Note: For 'Upload PDF Document', attach a local non-empty .pdf file to the 'file' form-data field before running.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -58,6 +58,16 @@
     },
     {
       "key": "chatId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "messagesNextCursor",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "lastMessageSeq",
       "value": "",
       "type": "string"
     }
@@ -1599,7 +1609,464 @@
       ]
     },
     {
-      "name": "6. Cleanup & Session Revocation",
+      "name": "6. Chat Messages (RAG)",
+      "item": [
+        {
+          "name": "Send Chat Message (Blank Content - Expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns VALIDATION_ERROR', function () {",
+                  "    pm.expect(body.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"   \"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Send Chat Message Without Token (Expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns UNAUTHORIZED', function () {",
+                  "    pm.expect(body.code).to.eql('UNAUTHORIZED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Unauthorized question\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Send Chat Message (Turn 1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns valid ChatTurnResponse shape', function () {",
+                  "    pm.expect(body.user).to.be.an('object');",
+                  "    pm.expect(body.user.id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.user.role).to.eql('USER');",
+                  "    pm.expect(body.user.status).to.eql('COMPLETED');",
+                  "    pm.expect(body.user.seq).to.be.a('number').and.at.least(1);",
+                  "    pm.expect(body.user.createdAt).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.assistant).to.be.an('object');",
+                  "    pm.expect(body.assistant.id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.assistant.role).to.eql('ASSISTANT');",
+                  "    pm.expect(body.assistant.content).to.be.a('string').and.not.empty;",
+                  "    pm.expect(['COMPLETED', 'FAILED']).to.include(body.assistant.status);",
+                  "    pm.expect(body.assistant.seq).to.eql(body.user.seq + 1);",
+                  "    pm.expect(body.assistant.createdAt).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.citations).to.be.an('array');",
+                  "    pm.expect(body.grounded).to.be.a('boolean');",
+                  "    pm.expect(body.truncated).to.be.a('boolean');",
+                  "});",
+                  "if (body.grounded) {",
+                  "    pm.test('Grounded answer includes well-formed citations', function () {",
+                  "        pm.expect(body.citations.length).to.be.above(0);",
+                  "        body.citations.forEach(function (c) {",
+                  "            pm.expect(c.marker).to.be.a('number').and.at.least(1);",
+                  "            pm.expect(c.documentId).to.be.a('string').and.not.empty;",
+                  "            pm.expect(c.chunkIndex).to.be.a('number');",
+                  "            pm.expect(c).to.have.property('pageNumber');",
+                  "            pm.expect(c).to.have.property('charStart');",
+                  "            pm.expect(c).to.have.property('charEnd');",
+                  "            pm.expect(c.score).to.be.a('number');",
+                  "        });",
+                  "    });",
+                  "}",
+                  "pm.collectionVariables.set('lastMessageSeq', String(body.assistant.seq));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Summarize the key points from the workspace documents.\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Send Follow-Up Chat Message (Turn 2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "const prevSeq = Number(pm.collectionVariables.get('lastMessageSeq') || 0);",
+                  "pm.test('Advances sequence numbers cleanly', function () {",
+                  "    pm.expect(body.user.role).to.eql('USER');",
+                  "    pm.expect(body.user.seq).to.eql(prevSeq + 1);",
+                  "    pm.expect(body.assistant.role).to.eql('ASSISTANT');",
+                  "    pm.expect(body.assistant.seq).to.eql(body.user.seq + 1);",
+                  "    pm.expect(body.citations).to.be.an('array');",
+                  "    pm.expect(body.grounded).to.be.a('boolean');",
+                  "    pm.expect(body.truncated).to.be.a('boolean');",
+                  "});",
+                  "pm.collectionVariables.set('lastMessageSeq', String(body.assistant.seq));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Can you expand on the first point you mentioned?\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Chat Messages (Default Page)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns CursorPage ordered newest-first', function () {",
+                  "    pm.expect(body.items).to.be.an('array');",
+                  "    pm.expect(body.items.length).to.be.at.least(4);",
+                  "    pm.expect(body.hasMore).to.be.a('boolean');",
+                  "    pm.expect(body.nextCursor).to.be.a('number');",
+                  "    for (let i = 1; i < body.items.length; i++) {",
+                  "        pm.expect(body.items[i - 1].seq).to.be.above(body.items[i].seq);",
+                  "    }",
+                  "    body.items.forEach(function (m) {",
+                  "        pm.expect(m.id).to.be.a('string').and.not.empty;",
+                  "        pm.expect(['USER', 'ASSISTANT', 'SYSTEM']).to.include(m.role);",
+                  "        pm.expect(m.content).to.be.a('string');",
+                  "        pm.expect(['PENDING', 'STREAMING', 'COMPLETED', 'FAILED']).to.include(m.status);",
+                  "        pm.expect(m.seq).to.be.a('number');",
+                  "        pm.expect(m.createdAt).to.be.a('string').and.not.empty;",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Chat Messages (Paginated - limit=2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns first page of 2 newest messages with nextCursor', function () {",
+                  "    pm.expect(body.items).to.be.an('array').with.lengthOf(2);",
+                  "    pm.expect(body.items[0].seq).to.be.above(body.items[1].seq);",
+                  "    pm.expect(body.hasMore).to.eql(true);",
+                  "    pm.expect(body.nextCursor).to.eql(body.items[1].seq);",
+                  "});",
+                  "pm.collectionVariables.set('messagesNextCursor', String(body.nextCursor));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}/messages?limit=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}",
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Chat Messages (Next Page via beforeSeq)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "const cursor = Number(pm.collectionVariables.get('messagesNextCursor'));",
+                  "pm.test('Returns older messages strictly before beforeSeq cursor', function () {",
+                  "    pm.expect(body.items).to.be.an('array').with.lengthOf(2);",
+                  "    pm.expect(body.items[0].seq).to.be.below(cursor);",
+                  "    pm.expect(body.items[0].seq).to.be.above(body.items[1].seq);",
+                  "    pm.expect(body.hasMore).to.be.a('boolean');",
+                  "    pm.expect(body.nextCursor).to.eql(body.items[1].seq);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}/messages?beforeSeq={{messagesNextCursor}}&limit=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}",
+                "messages"
+              ],
+              "query": [
+                {
+                  "key": "beforeSeq",
+                  "value": "{{messagesNextCursor}}"
+                },
+                {
+                  "key": "limit",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Chat Messages Without Token (Expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns UNAUTHORIZED', function () {",
+                  "    pm.expect(body.code).to.eql('UNAUTHORIZED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verify Chat Message Count Updated",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Chat messageCount reflects sent turns', function () {",
+                  "    pm.expect(body.id).to.eql(pm.collectionVariables.get('chatId'));",
+                  "    pm.expect(body.messageCount).to.be.at.least(4);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Cleanup & Session Revocation",
       "item": [
         {
           "name": "Delete Chat",
@@ -1821,7 +2288,7 @@
       ]
     },
     {
-      "name": "7. OpenAPI & Swagger",
+      "name": "8. OpenAPI & Swagger",
       "item": [
         {
           "name": "Get OpenAPI Spec JSON",

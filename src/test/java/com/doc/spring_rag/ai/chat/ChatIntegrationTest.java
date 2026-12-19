@@ -4,6 +4,7 @@ import com.doc.spring_rag.ai.chunk.DocumentChunkRepository;
 import com.doc.spring_rag.document.Document;
 import com.doc.spring_rag.document.DocumentRepository;
 import com.doc.spring_rag.document.SourceType;
+import com.doc.spring_rag.message.MessageRepository;
 import com.doc.spring_rag.security.RateLimitFilter;
 import com.doc.spring_rag.security.RefreshTokenRepository;
 import com.doc.spring_rag.security.RequestIdFilter;
@@ -57,6 +58,9 @@ class ChatIntegrationTest {
     private ChatDocumentRepository chatDocumentRepository;
 
     @Autowired
+    private MessageRepository messageRepository;
+
+    @Autowired
     private ChatRepository chatRepository;
 
     @Autowired
@@ -82,6 +86,7 @@ class ChatIntegrationTest {
                 .addFilters(requestIdFilter, rateLimitFilter, springSecurityFilterChain)
                 .build();
         chatDocumentRepository.deleteAll();
+        messageRepository.deleteAll();
         chatRepository.deleteAll();
         documentChunkRepository.deleteAll();
         documentRepository.deleteAll();
