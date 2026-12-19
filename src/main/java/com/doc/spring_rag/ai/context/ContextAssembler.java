@@ -4,6 +4,7 @@ import com.doc.spring_rag.ai.chunk.RetrievedChunk;
 import com.doc.spring_rag.ai.token.TokenCounter;
 import com.doc.spring_rag.config.ChatModelProperties;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -12,6 +13,7 @@ import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ContextAssembler {
 
     private final ChatModelProperties chatModelProperties;
@@ -25,6 +27,7 @@ public class ContextAssembler {
     ){
         int considered = chunks == null ? 0 : chunks.size();
         if(considered == 0){
+            log.debug("Context assembly found no chunks to consider historyTokens={}", historyTokens);
             return PromptContext.noEvidence(considered);
         }
         List<RetrievedChunk> usableChunks = chunks.stream().filter(c -> c.score() >= chatModelProperties.minEvidenceScore())
@@ -32,6 +35,8 @@ public class ContextAssembler {
                 .toList();
 
         if(usableChunks.isEmpty()){
+            log.debug("Context assembly filtered out all chunks considered={} minEvidenceScore={}",
+                    considered, chatModelProperties.minEvidenceScore());
             return PromptContext.noEvidence(considered);
         }
 
@@ -40,13 +45,19 @@ public class ContextAssembler {
         List<RetrievedChunk> admitted = admitWithBudget(usableChunks, budget);
 
         if(admitted.isEmpty()){
+            log.warn("Context assembly could not fit any chunk within budget considered={} usable={} budget={} historyTokens={}",
+                    considered, usableChunks.size(), budget, historyTokens);
             throw new RuntimeException("This conversation has grown too long. start new chat to continue");
         }
         List<RetrievedChunk> ordered = admitted.stream()
                 .sorted(Comparator.comparing(RetrievedChunk::documentId)
                         .thenComparing(RetrievedChunk::chunkIndex))
                 .toList();
-        return render(ordered, considered-ordered.size());
+        PromptContext context = render(ordered, considered-ordered.size());
+        log.debug("Context assembled considered={} usable={} admitted={} omitted={} budget={} tokensUsed={} historyTokens={} grounded={}",
+                considered, usableChunks.size(), admitted.size(), context.chunksOmitted(),
+                budget, context.tokensUsed(), historyTokens, context.grounded());
+        return context;
     }
 
     private PromptContext render(List<RetrievedChunk> chunks, int omitted){
@@ -111,6 +122,9 @@ public class ContextAssembler {
                 - tokenCounter.countToken(questions)
                 - Math.min(historyTokens, chatModelProperties.historyBudget());
         if(budget <= 0){
+            log.warn("Context window budget exhausted computedBudget={} contextWindow={} maxOutput={} systemReserve={} historyTokens={}",
+                    budget, chatModelProperties.contextWindow(), chatModelProperties.maxOutputTokens(),
+                    chatModelProperties.systemPromptReserve(), historyTokens);
             throw new RuntimeException("This conversation has grown more than reserved");
         }
         return budget;

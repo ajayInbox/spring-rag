@@ -1,6 +1,7 @@
 package com.doc.spring_rag.security;
 
 import com.doc.spring_rag.common.ApiError;
+import com.doc.spring_rag.common.LogUtils;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import jakarta.servlet.FilterChain;
@@ -8,6 +9,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -24,6 +26,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class RateLimitFilter extends OncePerRequestFilter {
 
     private static final String API_PREFIX = "/api/v1";
@@ -45,6 +48,10 @@ public class RateLimitFilter extends OncePerRequestFilter {
         Bucket bucket = buckets.computeIfAbsent(key, k -> newBucket(limit.capacity(), limit.period()));
 
         if (!bucket.tryConsume(1)) {
+            log.warn("Rate limit exceeded category={} bucketKey={} method={} path={} clientIp={} limit={}/{}",
+                    limit.category(), LogUtils.sanitize(key), LogUtils.sanitize(request.getMethod()),
+                    LogUtils.sanitize(request.getRequestURI()), LogUtils.sanitize(clientIp(request)),
+                    limit.capacity(), limit.period());
             writeRateLimited(request, response);
             return;
         }

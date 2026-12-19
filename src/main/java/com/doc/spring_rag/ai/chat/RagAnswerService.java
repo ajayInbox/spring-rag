@@ -5,11 +5,13 @@ import com.doc.spring_rag.ai.chunk.RetrievedChunk;
 import com.doc.spring_rag.ai.context.ContextAssembler;
 import com.doc.spring_rag.ai.context.PromptContext;
 import com.doc.spring_rag.ai.token.TokenCounter;
+import com.doc.spring_rag.common.LogUtils;
 import com.doc.spring_rag.config.ChatModelProperties;
 import com.doc.spring_rag.message.Message;
 import com.doc.spring_rag.message.MessageRole;
 import com.doc.spring_rag.message.MessageService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.chat.messages.AssistantMessage;
 import org.springframework.ai.chat.messages.UserMessage;
 import org.springframework.stereotype.Service;
@@ -21,6 +23,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class RagAnswerService {
 
     private static final int HISTORY_MSG_LIMIT = 20;
@@ -37,7 +40,7 @@ public class RagAnswerService {
             """;
 
     public GroundedAnswer answer(Chat chat, Message userMessage){
-
+        long startNanos = System.nanoTime();
         String question = userMessage.getContent();
         UUID workspaceId = chat.getWorkspace().getId();
 
@@ -61,6 +64,8 @@ public class RagAnswerService {
                 historyToken
         );
         if(!context.grounded()){
+            log.info("RAG answer ungrounded (no evidence) chatId={} workspaceId={} scopeDocCount={} retrievedChunks={} historyMessages={} historyTokens={} durationMs={}",
+                    chat.getId(), workspaceId, scopes.size(), chunks.size(), msgHistory.size(), historyToken, LogUtils.elapsedMs(startNanos));
             return new  GroundedAnswer(NO_EVIDENCE_REPLY, List.of(), false, false);
         }
 
@@ -70,6 +75,9 @@ public class RagAnswerService {
                 msgHistory
         );
 
+        log.info("RAG answer generated chatId={} workspaceId={} scopeDocCount={} retrievedChunks={} citations={} truncated={} historyMessages={} historyTokens={} durationMs={}",
+                chat.getId(), workspaceId, scopes.size(), chunks.size(), context.citations().size(),
+                context.truncated(), msgHistory.size(), historyToken, LogUtils.elapsedMs(startNanos));
         return new GroundedAnswer(content, context.citations(), true, context.truncated());
 
     }
@@ -93,6 +101,8 @@ public class RagAnswerService {
             spent += cost;
         }
         Collections.reverse(keep);
+        log.debug("Trimmed chat history chatId={} beforeSeq={} fetched={} kept={} spentTokens={} budget={}",
+                chatId, beforeSeq, messages.size(), keep.size(), spent, chatModelProperties.historyBudget());
         return keep;
     }
 

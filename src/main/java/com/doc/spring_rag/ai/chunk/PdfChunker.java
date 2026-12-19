@@ -1,7 +1,9 @@
 package com.doc.spring_rag.ai.chunk;
 
 import com.doc.spring_rag.ai.token.TokenCounter;
+import com.doc.spring_rag.common.LogUtils;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.ai.document.Document;
 import org.springframework.ai.transformer.splitter.TokenTextSplitter;
 import org.springframework.stereotype.Component;
@@ -11,6 +13,7 @@ import java.util.List;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class PdfChunker implements Chunker {
 
     private final TokenCounter tokenCounter;
@@ -23,6 +26,7 @@ public class PdfChunker implements Chunker {
 
     @Override
     public List<Chunk> chunk(String extractedText) {
+        long startNanos = System.nanoTime();
         List<Chunk> chunks = new ArrayList<>();
         String[] pages = extractedText.split("\f");
 
@@ -41,6 +45,8 @@ public class PdfChunker implements Chunker {
             pageOffset += pageText.length()+1;
 
         }
+        log.debug("Chunked PDF text pages={} chars={} chunkCount={} durationMs={}",
+                pages.length, extractedText.length(), chunks.size(), LogUtils.elapsedMs(startNanos));
         return chunks;
     }
 
@@ -64,6 +70,8 @@ public class PdfChunker implements Chunker {
             String chunkText = nc.getText();
             int start = pageText.indexOf(chunkText, cursor);
             if(start < 0){
+                log.error("Chunk offset mismatch page={} chunkIndex={} chunkLength={}",
+                        pageNumber, chunkIndex, chunkText.length());
                 throw new IllegalStateException("Page " + pageNumber + " does not contain chunk " + chunkText);
             }
             int end = start + chunkText.length();

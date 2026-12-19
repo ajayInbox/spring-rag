@@ -4,6 +4,7 @@ import com.doc.spring_rag.ai.chat.Chat;
 import com.doc.spring_rag.ai.chat.ChatRepository;
 import com.doc.spring_rag.ai.chat.ChatService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class MessageService {
 
     private final MessageRepository messageRepository;
@@ -30,6 +32,8 @@ public class MessageService {
         chat.setMessageCount(chat.getMessageCount()+1);
         chat.setLastMessageAt(Instant.now());
         chatRepository.save(chat);
+        log.info("Saved USER message chatId={} messageId={} sequence={} contentLength={}",
+                chatId, saved.getId(), saved.getSequence(), content == null ? 0 : content.length());
         return saved;
     }
 
@@ -44,6 +48,8 @@ public class MessageService {
         chat.setMessageCount(chat.getMessageCount()+1);
         chat.setLastMessageAt(Instant.now());
         chatRepository.save(chat);
+        log.info("Saved ASSISTANT message chatId={} messageId={} sequence={} status={} contentLength={}",
+                chatId, saved.getId(), saved.getSequence(), messageStatus, content == null ? 0 : content.length());
         return saved;
     }
 
@@ -52,6 +58,8 @@ public class MessageService {
         List<Message> newestFirst = messageRepository.findAllByChat_IdAndSequenceLessThanOrderBySequenceDesc(chatId, beforeSeq, pageable);
         List<Message> oldestFirst = new ArrayList<>(newestFirst);
         Collections.reverse(oldestFirst);
+        log.debug("Loaded chat history chatId={} beforeSeq={} limit={} returned={}",
+                chatId, beforeSeq, limit, oldestFirst.size());
         return oldestFirst;
     }
 
@@ -71,6 +79,8 @@ public class MessageService {
         boolean hasMore = fetched.size()>pageSize;
         List<Message> page = hasMore ?  fetched.subList(0, pageSize) : fetched;
         Long nextCursor = page.isEmpty() ? null : page.get(page.size()-1).getSequence();
+        log.debug("Listed messages chatId={} beforeSeq={} limit={} returned={} hasMore={} nextCursor={}",
+                chatId, afterSeq, pageSize, page.size(), hasMore, nextCursor);
         return new CursorPage<>(page, nextCursor, hasMore);
     }
 }

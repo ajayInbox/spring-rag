@@ -1,7 +1,9 @@
 package com.doc.spring_rag.security;
 
 import com.doc.spring_rag.common.ApiError;
+import com.doc.spring_rag.common.LogUtils;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.MediaType;
@@ -21,6 +23,7 @@ import java.time.Instant;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
+@Slf4j
 public class SecurityConfig {
 
     @Bean
@@ -47,6 +50,10 @@ public class SecurityConfig {
             )
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint((request, response, authException) -> {
+                    log.warn("Unauthorized request method={} path={} reason={}",
+                        LogUtils.sanitize(request.getMethod()),
+                        LogUtils.sanitize(request.getRequestURI()),
+                        LogUtils.sanitize(authException.getMessage()));
                     request.setAttribute(RequestIdFilter.ERROR_CODE_ATTR, "UNAUTHORIZED");
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     response.setContentType(MediaType.APPLICATION_JSON_VALUE);
@@ -59,6 +66,11 @@ public class SecurityConfig {
                     objectMapper.writeValue(response.getOutputStream(), error);
                 })
                 .accessDeniedHandler((request, response, accessDeniedException) -> {
+                    log.warn("Access denied method={} path={} userId={} reason={}",
+                        LogUtils.sanitize(request.getMethod()),
+                        LogUtils.sanitize(request.getRequestURI()),
+                        request.getAttribute(RequestIdFilter.USER_ID_ATTR),
+                        LogUtils.sanitize(accessDeniedException.getMessage()));
                     request.setAttribute(RequestIdFilter.ERROR_CODE_ATTR, "FORBIDDEN");
                     response.setStatus(HttpServletResponse.SC_FORBIDDEN);
                     response.setContentType(MediaType.APPLICATION_JSON_VALUE);

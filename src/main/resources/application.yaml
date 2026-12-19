@@ -90,3 +90,11 @@ springdoc:
   swagger-ui:
     persist-authorization: true
     display-request-duration: true
+
+logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:INFO}
+    com.doc.spring_rag: ${LOG_LEVEL_APP:INFO}
+    org.apache.pdfbox: WARN
+    org.hibernate.SQL: WARN
+    software.amazon.awssdk: WARN

@@ -6,6 +6,7 @@ import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
@@ -18,6 +19,7 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Service
+@Slf4j
 public class JwtService {
 
     private final SecretKey secretKey;
@@ -34,7 +36,7 @@ public class JwtService {
     public String generateAccessToken(User user) {
         Instant now = Instant.now();
         Instant expiry = now.plusSeconds(properties.accessTokenTtlSeconds());
-        return Jwts.builder()
+        String token = Jwts.builder()
             .subject(user.getId().toString())
             .claim("email", user.getEmail())
             .claim("role", user.getRole().name())
@@ -42,6 +44,9 @@ public class JwtService {
             .expiration(Date.from(expiry))
             .signWith(secretKey)
             .compact();
+        log.debug("Issued access token userId={} role={} ttlSeconds={}",
+            user.getId(), user.getRole(), properties.accessTokenTtlSeconds());
+        return token;
     }
 
     public Optional<AuthenticatedUser> parseAccessToken(String token) {
@@ -57,6 +62,8 @@ public class JwtService {
             UserRole role = UserRole.valueOf(roleStr);
             return Optional.of(new AuthenticatedUser(userId, email, role));
         } catch (JwtException | IllegalArgumentException ex) {
+            log.debug("Failed to parse access token errorType={} reason={}",
+                ex.getClass().getSimpleName(), ex.getMessage());
             return Optional.empty();
         }
     }

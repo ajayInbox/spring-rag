@@ -1,8 +1,10 @@
 package com.doc.spring_rag.document.ingestion;
 
+import com.doc.spring_rag.common.LogUtils;
 import com.doc.spring_rag.document.LimitProperties;
 import com.doc.spring_rag.document.SourceType;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.tika.Tika;
@@ -19,6 +21,7 @@ import java.util.HexFormat;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class DocumentValidator {
 
     private final LimitProperties limitProperties;
@@ -32,26 +35,35 @@ public class DocumentValidator {
     ){}
 
     public ValidatedUpload validate(MultipartFile file) {
+        String safeName = LogUtils.sanitize(file.getOriginalFilename());
 
         if(file.isEmpty()){
+            log.warn("Upload validation failed: empty file fileName={}", safeName);
             throw new IllegalArgumentException("File is empty");
         }
 
         if(file.getSize()>limitProperties.maxFileBytes()){
+            log.warn("Upload validation failed: file too large fileName={} sizeBytes={} maxFileBytes={}",
+                    safeName, file.getSize(), limitProperties.maxFileBytes());
             throw new IllegalArgumentException("File is too large");
         }
 
         if(!"Pdf".equalsIgnoreCase(extensionOf(file.getOriginalFilename()))){
+            log.warn("Upload validation failed: unsupported extension fileName={}", safeName);
             throw new IllegalArgumentException("File is not pdf");
         }
 
         String mimeType = tika.detect(file.getOriginalFilename());
         if(!"application/pdf".equalsIgnoreCase(mimeType)){
+            log.warn("Upload validation failed: MIME mismatch fileName={} detectedMime={}", safeName, mimeType);
             throw new IllegalArgumentException("File's content doesn't match with extension");
         }
 
         assertReadablePdf(file);
         String checkSum = sha256(file);
+
+        log.debug("Upload validated fileName={} sizeBytes={} mimeType={} sha256Prefix={}",
+                safeName, file.getSize(), mimeType, LogUtils.shortHash(checkSum));
 
         return new ValidatedUpload(
                 SourceType.PDF,
@@ -77,19 +89,25 @@ public class DocumentValidator {
     }
 
     private void assertReadablePdf(MultipartFile file){
+        String safeName = LogUtils.sanitize(file.getOriginalFilename());
         try {
             byte[] bytes = file.getBytes();
             try(PDDocument document = Loader.loadPDF(bytes)) {
                 if(document.isEncrypted()){
+                    log.warn("Upload validation failed: encrypted PDF fileName={}", safeName);
                     throw new IllegalStateException("Encrypted PDF is not supported");
                 }
                 if(document.getNumberOfPages()>limitProperties.maxPdfPages()){
+                    log.warn("Upload validation failed: PDF exceeds max pages fileName={} pages={} maxPages={}",
+                            safeName, document.getNumberOfPages(), limitProperties.maxPdfPages());
                     throw new IllegalStateException("PDF is too large");
                 }
             } catch (IOException | IllegalStateException e) {
+                log.warn("Upload validation failed: unreadable PDF fileName={} reason={}", safeName, e.getMessage());
                 throw new RuntimeException(e);
             }
         } catch (IOException e) {
+            log.error("Upload validation failed: IO error reading file bytes fileName={}", safeName, e);
             throw new RuntimeException(e);
         }
     }

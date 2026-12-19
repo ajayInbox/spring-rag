@@ -1,6 +1,7 @@
 package com.doc.spring_rag.config;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
@@ -14,14 +15,18 @@ import java.net.URI;
 
 @Configuration
 @RequiredArgsConstructor
+@Slf4j
 public class S3Config {
 
     private final StorageProperties storageProperties;
 
     @Bean
     public S3Client s3Client() {
+        URI endpoint = endpointUri();
+        log.info("Initializing S3Client endpoint={} region={} bucket={} pathStyleAccess={}",
+                endpoint, storageProperties.region(), storageProperties.bucket(), storageProperties.pathStyleAccess());
         return S3Client.builder()
-                .endpointOverride(endpointUri())
+                .endpointOverride(endpoint)
                 .region(Region.of(storageProperties.region()))
                 .credentialsProvider(StaticCredentialsProvider.create(
                         AwsBasicCredentials.create(
@@ -40,8 +45,11 @@ public class S3Config {
 
     @Bean
     public S3Presigner s3Presigner() {
+        URI endpoint = endpointUri();
+        log.info("Initializing S3Presigner endpoint={} region={} pathStyleAccess={}",
+                endpoint, storageProperties.region(), storageProperties.pathStyleAccess());
         return S3Presigner.builder()
-                .endpointOverride(endpointUri())
+                .endpointOverride(endpoint)
                 .region(Region.of(storageProperties.region()))
                 .credentialsProvider(StaticCredentialsProvider.create(
                         AwsBasicCredentials.create(

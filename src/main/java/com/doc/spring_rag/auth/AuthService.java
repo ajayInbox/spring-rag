@@ -1,6 +1,7 @@
 package com.doc.spring_rag.auth;
 
 import com.doc.spring_rag.common.ApiException;
+import com.doc.spring_rag.common.LogUtils;
 import com.doc.spring_rag.security.*;
 import com.doc.spring_rag.user.User;
 import com.doc.spring_rag.user.UserRepository;
@@ -40,6 +41,7 @@ public class AuthService {
     public AuthDtos.AuthResponse register(AuthDtos.RegisterRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
         if (userRepository.existsByEmail(normalizedEmail)) {
+            log.warn("Registration rejected: email already registered email={}", LogUtils.maskEmail(normalizedEmail));
             throw new ApiException(HttpStatus.CONFLICT, "EMAIL_ALREADY_REGISTERED", "An account with this email already exists");
         }
 
@@ -52,6 +54,7 @@ public class AuthService {
 
         String accessToken = jwtService.generateAccessToken(user);
         String refreshToken = issueRefreshToken(user.getId());
+        log.info("User registered userId={} role={} email={}", user.getId(), user.getRole(), LogUtils.maskEmail(normalizedEmail));
         return new AuthDtos.AuthResponse(accessToken, refreshToken, jwtService.getAccessTokenTtlSeconds(), AuthDtos.UserDto.from(user));
     }
 
@@ -59,17 +62,23 @@ public class AuthService {
     public AuthDtos.AuthResponse login(AuthDtos.LoginRequest request) {
         String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
         User user = userRepository.findByEmail(normalizedEmail)
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Invalid email or password"));
+                .orElseThrow(() -> {
+                    log.warn("Login failed: unknown email={}", LogUtils.maskEmail(normalizedEmail));
+                    return new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Invalid email or password");
+                });
 
         if (!passwordEncoder.matches(request.password(), user.getPasswordHash())) {
+            log.warn("Login failed: invalid password userId={} email={}", user.getId(), LogUtils.maskEmail(normalizedEmail));
             throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_CREDENTIALS", "Invalid email or password");
         }
         if (user.getStatus() != UserStatus.ACTIVE) {
+            log.warn("Login blocked: account not active userId={} status={}", user.getId(), user.getStatus());
             throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_SUSPENDED", "User account is not active");
         }
 
         String accessToken = jwtService.generateAccessToken(user);
         String refreshToken = issueRefreshToken(user.getId());
+        log.info("User logged in userId={} role={}", user.getId(), user.getRole());
         return new AuthDtos.AuthResponse(accessToken, refreshToken, jwtService.getAccessTokenTtlSeconds(), AuthDtos.UserDto.from(user));
     }
 
@@ -77,15 +86,24 @@ public class AuthService {
     public AuthDtos.RefreshResponse refresh(AuthDtos.RefreshRequest request) {
         String tokenHash = sha256Hex(request.refreshToken().trim());
         RefreshToken existing = refreshTokenRepository.findByTokenHash(tokenHash)
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_REFRESH_TOKEN", "Refresh token is invalid"));
+                .orElseThrow(() -> {
+                    log.warn("Token refresh failed: unknown refresh token hashPrefix={}", LogUtils.shortHash(tokenHash));
+                    return new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_REFRESH_TOKEN", "Refresh token is invalid");
+                });
 
         if (existing.isRevoked() || existing.getExpiresAt().isBefore(Instant.now())) {
+            log.warn("Token refresh failed: token revoked or expired userId={} revoked={} expiresAt={}",
+                    existing.getUserId(), existing.isRevoked(), existing.getExpiresAt());
             throw new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_REFRESH_TOKEN", "Refresh token is expired or revoked");
         }
 
         User user = userRepository.findById(existing.getUserId())
-                .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_REFRESH_TOKEN", "User no longer exists"));
+                .orElseThrow(() -> {
+                    log.warn("Token refresh failed: user no longer exists userId={}", existing.getUserId());
+                    return new ApiException(HttpStatus.UNAUTHORIZED, "INVALID_REFRESH_TOKEN", "User no longer exists");
+                });
         if (user.getStatus() != UserStatus.ACTIVE) {
+            log.warn("Token refresh blocked: account not active userId={} status={}", user.getId(), user.getStatus());
             throw new ApiException(HttpStatus.FORBIDDEN, "ACCOUNT_SUSPENDED", "User account is not active");
         }
 
@@ -94,23 +112,29 @@ public class AuthService {
 
         String newAccessToken = jwtService.generateAccessToken(user);
         String newRefreshToken = issueRefreshToken(user.getId());
+        log.info("Refresh token rotated userId={}", user.getId());
         return new AuthDtos.RefreshResponse(newAccessToken, newRefreshToken, jwtService.getAccessTokenTtlSeconds());
     }
 
     @Transactional
     public void logout(AuthenticatedUser currentUser, AuthDtos.LogoutRequest request) {
         String tokenHash = sha256Hex(request.refreshToken().trim());
-        refreshTokenRepository.findByTokenHash(tokenHash).ifPresent(token -> {
+        refreshTokenRepository.findByTokenHash(tokenHash).ifPresentOrElse(token -> {
             if (token.getUserId().equals(currentUser.userId()) && !token.isRevoked()) {
                 token.setRevoked(true);
                 refreshTokenRepository.save(token);
+                log.info("User logged out (single token revoked) userId={}", currentUser.userId());
+            } else {
+                log.debug("Logout ignored: token already revoked or belongs to another user userId={}", currentUser.userId());
             }
-        });
+        }, () -> log.debug("Logout ignored: refresh token not found userId={}", currentUser.userId()));
     }
 
     @Transactional
     public int logoutAll(AuthenticatedUser currentUser) {
-        return refreshTokenRepository.revokeAllByUserId(currentUser.userId());
+        int revoked = refreshTokenRepository.revokeAllByUserId(currentUser.userId());
+        log.info("User logged out from all sessions userId={} revokedTokens={}", currentUser.userId(), revoked);
+        return revoked;
     }
 
     @Transactional
@@ -119,6 +143,8 @@ public class AuthService {
         int deleted = refreshTokenRepository.deleteExpiredOrRevokedBefore(cutoff);
         if (deleted > 0) {
             log.info("Purged {} stale refresh token(s) older than {}", deleted, cutoff);
+        } else {
+            log.debug("No stale refresh tokens found older than {}", cutoff);
         }
         return deleted;
     }
@@ -126,7 +152,10 @@ public class AuthService {
     @Transactional(readOnly = true)
     public AuthDtos.UserDto getCurrentUser(AuthenticatedUser currentUser) {
         User user = userRepository.findById(currentUser.userId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "User not found"));
+                .orElseThrow(() -> {
+                    log.warn("Authenticated user not found in database userId={}", currentUser.userId());
+                    return new ApiException(HttpStatus.NOT_FOUND, "USER_NOT_FOUND", "User not found");
+                });
         return AuthDtos.UserDto.from(user);
     }
 
