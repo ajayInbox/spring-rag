@@ -1,5 +1,6 @@
 package com.doc.spring_rag.security;
 
+import com.doc.spring_rag.common.ApiError;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

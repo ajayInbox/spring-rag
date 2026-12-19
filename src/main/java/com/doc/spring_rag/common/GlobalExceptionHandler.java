@@ -1,6 +1,5 @@
 package com.doc.spring_rag.common;
 
-import com.doc.spring_rag.security.ApiError;
 import com.doc.spring_rag.security.RequestIdFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;

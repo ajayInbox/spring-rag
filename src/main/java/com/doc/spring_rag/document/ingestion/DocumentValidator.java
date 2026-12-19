@@ -1,5 +1,7 @@
-package com.doc.spring_rag.document;
+package com.doc.spring_rag.document.ingestion;
 
+import com.doc.spring_rag.document.LimitProperties;
+import com.doc.spring_rag.document.SourceType;
 import lombok.RequiredArgsConstructor;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;

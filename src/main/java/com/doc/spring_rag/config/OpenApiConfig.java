@@ -1,4 +1,4 @@
-package com.doc.spring_rag.security;
+package com.doc.spring_rag.config;
 
 import io.swagger.v3.oas.models.Components;
 import io.swagger.v3.oas.models.OpenAPI;

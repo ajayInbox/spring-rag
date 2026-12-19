@@ -1,7 +1,11 @@
-package com.doc.spring_rag.user;
+package com.doc.spring_rag.auth;
 
 import com.doc.spring_rag.common.ApiException;
 import com.doc.spring_rag.security.*;
+import com.doc.spring_rag.user.User;
+import com.doc.spring_rag.user.UserRepository;
+import com.doc.spring_rag.user.UserRole;
+import com.doc.spring_rag.user.UserStatus;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;

@@ -1,7 +1,6 @@
-package com.doc.spring_rag.security;
+package com.doc.spring_rag.auth;
 
-import com.doc.spring_rag.user.AuthDtos;
-import com.doc.spring_rag.user.AuthService;
+import com.doc.spring_rag.security.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;

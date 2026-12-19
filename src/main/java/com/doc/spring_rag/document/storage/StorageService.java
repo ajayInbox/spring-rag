@@ -1,4 +1,4 @@
-package com.doc.spring_rag.document;
+package com.doc.spring_rag.document.storage;
 
 import java.io.InputStream;
 import java.time.Duration;

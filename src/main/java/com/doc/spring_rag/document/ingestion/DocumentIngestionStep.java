@@ -1,12 +1,17 @@
-package com.doc.spring_rag.document;
+package com.doc.spring_rag.document.ingestion;
 
 import com.doc.spring_rag.ai.chunk.Chunk;
 import com.doc.spring_rag.ai.chunk.Chunker;
 import com.doc.spring_rag.ai.chunk.DocumentChunk;
 import com.doc.spring_rag.ai.chunk.DocumentChunkRepository;
 import com.doc.spring_rag.ai.embed.ChunkEmbeddingService;
+import com.doc.spring_rag.document.Document;
+import com.doc.spring_rag.document.DocumentRepository;
+import com.doc.spring_rag.document.DocumentStatus;
 import com.doc.spring_rag.document.extract.ExtractionResult;
 import com.doc.spring_rag.document.extract.PdfTextExtractor;
+import com.doc.spring_rag.document.storage.B2StorageService;
+import com.doc.spring_rag.document.storage.StorageKeyFactory;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;

@@ -1,4 +1,4 @@
-package com.doc.spring_rag.security;
+package com.doc.spring_rag.common;
 
 import java.time.Instant;
 

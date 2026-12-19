@@ -1,5 +1,7 @@
 package com.doc.spring_rag.document;
 
+import com.doc.spring_rag.common.PageResponse;
+import com.doc.spring_rag.document.storage.PreSignedUrl;
 import com.doc.spring_rag.security.AuthenticatedUser;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Pageable;

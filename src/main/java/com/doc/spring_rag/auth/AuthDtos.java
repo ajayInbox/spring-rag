@@ -1,5 +1,7 @@
-package com.doc.spring_rag.user;
+package com.doc.spring_rag.auth;
 
+import com.doc.spring_rag.user.User;
+import com.doc.spring_rag.user.UserRole;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

@@ -1,4 +1,4 @@
-package com.doc.spring_rag.document;
+package com.doc.spring_rag.common;
 
 import org.springframework.data.domain.Page;
 

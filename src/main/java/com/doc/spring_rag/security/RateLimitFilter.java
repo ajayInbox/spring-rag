@@ -1,5 +1,6 @@
 package com.doc.spring_rag.security;
 
+import com.doc.spring_rag.common.ApiError;
 import io.github.bucket4j.Bandwidth;
 import io.github.bucket4j.Bucket;
 import jakarta.servlet.FilterChain;

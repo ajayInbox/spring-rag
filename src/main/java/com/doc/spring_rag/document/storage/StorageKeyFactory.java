@@ -1,4 +1,4 @@
-package com.doc.spring_rag.document;
+package com.doc.spring_rag.document.storage;
 
 import com.doc.spring_rag.config.StorageProperties;
 import org.springframework.stereotype.Component;

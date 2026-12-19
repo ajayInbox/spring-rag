@@ -1,4 +1,4 @@
-package com.doc.spring_rag.document;
+package com.doc.spring_rag.document.ingestion;
 
 import com.doc.spring_rag.ai.chat.ChatDocumentRepository;
 import com.doc.spring_rag.ai.chat.ChatRepository;
@@ -7,8 +7,13 @@ import com.doc.spring_rag.ai.chunk.DocumentChunk;
 import com.doc.spring_rag.ai.chunk.DocumentChunkRepository;
 import com.doc.spring_rag.ai.chunk.PdfChunker;
 import com.doc.spring_rag.ai.embed.ChunkEmbeddingService;
+import com.doc.spring_rag.document.Document;
+import com.doc.spring_rag.document.DocumentRepository;
+import com.doc.spring_rag.document.DocumentStatus;
+import com.doc.spring_rag.document.SourceType;
 import com.doc.spring_rag.document.extract.ExtractionResult;
 import com.doc.spring_rag.document.extract.PdfTextExtractor;
+import com.doc.spring_rag.document.storage.B2StorageService;
 import com.doc.spring_rag.message.MessageRepository;
 import com.doc.spring_rag.workspace.Workspace;
 import com.doc.spring_rag.workspace.WorkspaceRepository;
