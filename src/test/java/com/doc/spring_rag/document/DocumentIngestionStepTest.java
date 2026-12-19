@@ -1,5 +1,7 @@
 package com.doc.spring_rag.document;
 
+import com.doc.spring_rag.ai.chat.ChatDocumentRepository;
+import com.doc.spring_rag.ai.chat.ChatRepository;
 import com.doc.spring_rag.ai.chunk.Chunk;
 import com.doc.spring_rag.ai.chunk.DocumentChunk;
 import com.doc.spring_rag.ai.chunk.DocumentChunkRepository;
@@ -39,6 +41,12 @@ class DocumentIngestionStepTest {
     private DocumentRepository documentRepository;
 
     @Autowired
+    private ChatDocumentRepository chatDocumentRepository;
+
+    @Autowired
+    private ChatRepository chatRepository;
+
+    @Autowired
     private DocumentChunkRepository documentChunkRepository;
 
     @Autowired
@@ -58,6 +66,8 @@ class DocumentIngestionStepTest {
 
     @BeforeEach
     void setUp() {
+        chatDocumentRepository.deleteAll();
+        chatRepository.deleteAll();
         documentChunkRepository.deleteAll();
         documentRepository.deleteAll();
         workspaceRepository.deleteAll();

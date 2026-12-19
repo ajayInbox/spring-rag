@@ -1,5 +1,8 @@
 package com.doc.spring_rag;
 
+import com.doc.spring_rag.ai.chat.ChatDocumentRepository;
+import com.doc.spring_rag.ai.chat.ChatRepository;
+import com.doc.spring_rag.ai.chunk.DocumentChunkRepository;
 import com.doc.spring_rag.document.B2StorageService;
 import com.doc.spring_rag.document.Document;
 import com.doc.spring_rag.document.DocumentRepository;
@@ -65,6 +68,15 @@ class WorkspaceAndDocumentIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Autowired
+    private ChatDocumentRepository chatDocumentRepository;
+
+    @Autowired
+    private ChatRepository chatRepository;
+
+    @Autowired
+    private DocumentChunkRepository documentChunkRepository;
+
+    @Autowired
     private DocumentRepository documentRepository;
 
     @Autowired
@@ -86,6 +98,9 @@ class WorkspaceAndDocumentIntegrationTest {
         mockMvc = MockMvcBuilders.webAppContextSetup(webApplicationContext)
                 .addFilters(requestIdFilter, rateLimitFilter, springSecurityFilterChain)
                 .build();
+        chatDocumentRepository.deleteAll();
+        chatRepository.deleteAll();
+        documentChunkRepository.deleteAll();
         documentRepository.deleteAll();
         workspaceRepository.deleteAll();
         refreshTokenRepository.deleteAll();

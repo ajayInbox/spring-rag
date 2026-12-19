@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "a7f2b910-4c11-4f8b-9d2a-1e8b3c4d5e6f",
     "name": "Spring RAG API Test Suite",
-    "description": "End-to-end Postman test suite for Spring RAG (Auth, Workspaces, Documents, and OpenAPI/Swagger). Run top-to-bottom via Collection Runner; register/login/workspace/upload requests automatically chain variables. Note: For 'Upload PDF Document', attach a local non-empty .pdf file to the 'file' form-data field before running.",
+    "description": "End-to-end Postman test suite for Spring RAG (Auth, Workspaces, Documents, Semantic Search & Embeddings, Chats, and OpenAPI/Swagger). Run top-to-bottom via Collection Runner; register/login/workspace/upload/chat requests automatically chain variables. Note: For 'Upload PDF Document', attach a local non-empty .pdf file to the 'file' form-data field before running.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -53,6 +53,11 @@
     },
     {
       "key": "documentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "chatId",
       "value": "",
       "type": "string"
     }
@@ -826,6 +831,807 @@
               ]
             }
           }
+        }
+      ]
+    },
+    {
+      "name": "4. Search & Embeddings",
+      "item": [
+        {
+          "name": "Generate Text Embedding (Test Endpoint)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns non-empty embedding vector', function () {",
+                  "    pm.expect(body).to.be.an('array').and.not.empty;",
+                  "    pm.expect(body.length).to.eql(1536);",
+                  "    pm.expect(body[0]).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/embedding?text=Spring%20RAG%20vector%20search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "embedding"
+              ],
+              "query": [
+                {
+                  "key": "text",
+                  "value": "Spring RAG vector search"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Workspace Chunks (All Documents)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns array of RetrievedChunkResponse objects', function () {",
+                  "    pm.expect(body).to.be.an('array');",
+                  "    pm.expect(body.length).to.be.at.most(5);",
+                  "    body.forEach(function (chunk) {",
+                  "        pm.expect(chunk.documentId).to.be.a('string').and.not.empty;",
+                  "        pm.expect(chunk.chunkIndex).to.be.a('number');",
+                  "        pm.expect(chunk.content).to.be.a('string');",
+                  "        pm.expect(chunk.score).to.be.a('number');",
+                  "        pm.expect(chunk).to.have.property('pageNumber');",
+                  "        pm.expect(chunk).to.have.property('charStart');",
+                  "        pm.expect(chunk).to.have.property('charEnd');",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"summary\",\n  \"topK\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/workspaces/{{workspaceId}}/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "search"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Workspace Chunks (Filtered by Document ID)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "const expectedDocId = pm.collectionVariables.get('documentId');",
+                  "pm.test('Only returns chunks for requested documentId', function () {",
+                  "    pm.expect(body).to.be.an('array');",
+                  "    pm.expect(body.length).to.be.at.most(3);",
+                  "    body.forEach(function (chunk) {",
+                  "        pm.expect(chunk.documentId).to.eql(expectedDocId);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"summary\",\n  \"documentIds\": [\n    \"{{documentId}}\"\n  ],\n  \"topK\": 3\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/workspaces/{{workspaceId}}/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "search"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Workspace Chunks (Default topK Omitted)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Uses default topK limit (<= 5)', function () {",
+                  "    pm.expect(body).to.be.an('array');",
+                  "    pm.expect(body.length).to.be.at.most(5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"summary\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/workspaces/{{workspaceId}}/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "search"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Workspace Chunks (Blank Query - Expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns VALIDATION_ERROR', function () {",
+                  "    pm.expect(body.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"   \",\n  \"topK\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/workspaces/{{workspaceId}}/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "search"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Workspace Chunks (Invalid topK - Expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns VALIDATION_ERROR', function () {",
+                  "    pm.expect(body.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"summary\",\n  \"topK\": 0\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/workspaces/{{workspaceId}}/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "search"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Search Workspace Chunks Without Token (Expect 401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns UNAUTHORIZED', function () {",
+                  "    pm.expect(body.code).to.eql('UNAUTHORIZED');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"query\": \"summary\",\n  \"topK\": 5\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/workspaces/{{workspaceId}}/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "workspaces",
+                "{{workspaceId}}",
+                "search"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Chats & Chat Documents",
+      "item": [
+        {
+          "name": "Create Chat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Chat created with id, title, and timestamps', function () {",
+                  "    pm.expect(body.id).to.be.a('string').and.not.empty;",
+                  "    pm.expect(body.title).to.eql('Postman RAG Chat');",
+                  "    pm.expect(body.messageCount).to.eql(0);",
+                  "    pm.expect(body.lastMessageAt).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.collectionVariables.set('chatId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman RAG Chat\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/workspace/{{workspaceId}}/chats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "workspace",
+                "{{workspaceId}}",
+                "chats"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Workspace Chats",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Contains created chat', function () {",
+                  "    pm.expect(body).to.be.an('array').and.not.empty;",
+                  "    const ids = body.map(c => c.id);",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get('chatId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/workspace/{{workspaceId}}/chats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "workspace",
+                "{{workspaceId}}",
+                "chats"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get Chat by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Matches created chatId', function () {",
+                  "    pm.expect(body.id).to.eql(pm.collectionVariables.get('chatId'));",
+                  "    pm.expect(body.title).to.eql('Postman RAG Chat');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Chat Title",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Updates chat title', function () {",
+                  "    pm.expect(body.title).to.eql('Postman RAG Chat Updated');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Postman RAG Chat Updated\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update Chat Title Blank (Expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns VALIDATION_ERROR', function () {",
+                  "    pm.expect(body.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"   \"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Attach Documents to Chat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documentIds\": [\n    \"{{documentId}}\"\n  ]\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}",
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Attach Empty Documents List (Expect 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 400 Bad Request', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Returns VALIDATION_ERROR', function () {",
+                  "    pm.expect(body.code).to.eql('VALIDATION_ERROR');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"documentIds\": []\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}",
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Attached Chat Documents",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Contains attached documentId', function () {",
+                  "    pm.expect(body).to.be.an('array').and.not.empty;",
+                  "    const ids = body.map(d => d.documentId);",
+                  "    pm.expect(ids).to.include(pm.collectionVariables.get('documentId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}",
+                "documents"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detach Document from Chat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}/documents/{{documentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}",
+                "documents",
+                "{{documentId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verify Document Detached from Chat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const body = pm.response.json();",
+                  "pm.test('Detached document is no longer listed', function () {",
+                  "    pm.expect(body).to.be.an('array');",
+                  "    const ids = body.map(d => d.documentId);",
+                  "    pm.expect(ids).to.not.include(pm.collectionVariables.get('documentId'));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}/documents",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}",
+                "documents"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Cleanup & Session Revocation",
+      "item": [
+        {
+          "name": "Delete Chat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204 No Content', function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/chats/{{chatId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "chats",
+                "{{chatId}}"
+              ]
+            }
+          }
         },
         {
           "name": "Delete Document",
@@ -858,12 +1664,7 @@
               ]
             }
           }
-        }
-      ]
-    },
-    {
-      "name": "4. Cleanup & Session Revocation",
-      "item": [
+        },
         {
           "name": "Delete Workspace",
           "event": [
@@ -1020,7 +1821,7 @@
       ]
     },
     {
-      "name": "5. OpenAPI & Swagger",
+      "name": "7. OpenAPI & Swagger",
       "item": [
         {
           "name": "Get OpenAPI Spec JSON",

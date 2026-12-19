@@ -66,4 +66,10 @@ public class WorkspaceService {
         workspace.setByteUsed(Math.max(0, workspace.getByteUsed() + bytesDelta));
         workspaceRepository.save(workspace);
     }
+
+    public void adjustChatCount(UUID workspaceId, int chatDelta) {
+        Workspace workspace = workspaceRepository.findById(workspaceId).orElseThrow(() -> new RuntimeException("Workspace not found"));
+        workspace.setChatCount(Math.max(0, workspace.getChatCount() + chatDelta));
+        workspaceRepository.save(workspace);
+    }
 }
